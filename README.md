@@ -33,19 +33,34 @@ Every video opens with a hook of 2.5 seconds or less, built to stop people scrol
 ## Setup
 ```bash
 pip install -r requirements.txt     # also needs ffmpeg
-export ANTHROPIC_API_KEY=...        # or: ant auth login
+export ANTHROPIC_API_KEY=...        # or: ant auth login (only for idea/script -> storyboard)
 ```
+Videos are rendered with **[Remotion](https://www.remotion.dev)** (React), so you also need
+**Node.js LTS** from https://nodejs.org. The first render installs Remotion into `remotion/`
+automatically (or run `npm install` in `remotion/` yourself).
+
+## How rendering works
+- Python turns your idea into a storyboard JSON (Claude), applies the hook and the 30 s limit,
+  and writes the synced soundtrack.
+- Remotion (`remotion/src`) draws every frame as SVG/HTML: sets, props, the rigged character,
+  explosions, camera moves, handwritten text, paper grain and glows.
+- Live preview while editing a storyboard: `cd remotion && npm run studio`
+  (it opens `stories/ziggs_deadlock.json` by default; edit the props panel to try others).
+- The old pure-Python renderer is still there: add `--engine pillow`.
+
+Remotion is free for individuals and companies of up to 3 people; bigger companies need a
+Remotion company license.
 
 ## Use
 ```bash
 python animbot.py "why compound interest is like a snowball"
-python animbot.py --script my_script.txt --seconds 60
+python animbot.py --script my_script.txt --seconds 30   # never more than 30 s
 python animbot.py "..." --preview          # just a contact sheet of stills (seconds)
 python animbot.py --storyboard out/x.json  # re-render after editing the JSON (no API call)
 python animbot.py --demo                   # built-in example (vertical), no API key needed
 ```
 Options: `--hd` (1080x1920), `--landscape` (16:9), `--fast` (quick draft), `--no-audio`, `-o file.mp4`.
 
-Rendering runs at about 2x the video's length on a laptop-class CPU (a 45s video takes about 90s).
+A 30 s HD video renders in a few minutes.
 
 Fonts: Kalam and Caveat (SIL Open Font License, see `assets/fonts/OFL-*.txt`).

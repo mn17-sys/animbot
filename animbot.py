@@ -5,6 +5,7 @@
   python animbot.py --script my_story.txt --seconds 30
   python animbot.py --storyboard out/cat.json        # re-render an edited storyboard
   python animbot.py --demo                           # offline sample, no API key needed
+  python animbot.py --storyboard stories/x.json --hd   # renders with Remotion (default)
 """
 
 import argparse
@@ -13,7 +14,6 @@ import re
 import sys
 from pathlib import Path
 
-from render import render
 
 EXAMPLES = Path(__file__).with_name("examples")
 
@@ -44,6 +44,8 @@ def main():
     ap.add_argument("--preview", action="store_true", help="Only save a contact sheet of stills (fast)")
     ap.add_argument("--hd", action="store_true", help="Full HD: 1080x1920 (or 1920x1080 with --landscape)")
     ap.add_argument("--no-audio", action="store_true", help="Skip the soundtrack")
+    ap.add_argument("--engine", choices=["remotion", "pillow"], default="remotion",
+                    help="Renderer: remotion (default, needs Node.js) or the older pure-Python pillow renderer")
     args = ap.parse_args()
 
     if args.demo:
@@ -71,12 +73,18 @@ def main():
         preview(board, str(sheet), *((640, 360) if vertical_of(board, args) is False else (360, 640)))
         print(f"Preview: {sheet}")
         return
-    print("Rendering...")
-    if vertical_of(board, args):
-        w, h = (1080, 1920) if args.hd else (720, 1280)
+    board["format"] = "vertical" if vertical_of(board, args) else "landscape"
+    print(f"Rendering with {args.engine}...")
+    if args.engine == "remotion":
+        from render_remotion import render as render_remotion
+        render_remotion(board, str(out), hd=args.hd, fps=args.fps, music=not args.no_audio)
     else:
-        w, h = (1920, 1080) if args.hd else (1280, 720)
-    render(board, str(out), w, h, args.fps, supersample=1.0 if args.fast else 1.5, music=not args.no_audio)
+        from render import render
+        if vertical_of(board, args):
+            w, h = (1080, 1920) if args.hd else (720, 1280)
+        else:
+            w, h = (1920, 1080) if args.hd else (1280, 720)
+        render(board, str(out), w, h, args.fps, supersample=1.0 if args.fast else 1.5, music=not args.no_audio)
     print(f"Video: {out}")
 
 
