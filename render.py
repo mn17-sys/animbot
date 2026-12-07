@@ -10,6 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import audio
+import effects
 from character import Actor, ease_in_out, ease_out_back
 from style import (CREAM, GOLD, INK, add_glow, font, fog_texture, grain_bank,
                    paper_texture, vignette, wobbly_line)
@@ -90,6 +91,45 @@ def ensure_hook(board):
     return board
 
 
+MAX_SECONDS = 30.0
+
+
+def enforce_max_duration(board, limit=MAX_SECONDS):
+    """Hard cap: squeeze every non-hook scene (and all its timings) so the video fits in `limit` s."""
+    scenes = board.get("scenes") or []
+    dur = lambda sc: clamp(float(sc.get("duration", 4)), 0.5, 30)
+    total = sum(dur(sc) for sc in scenes)
+    if total <= limit:
+        return board
+    fixed = sum(dur(sc) for sc in scenes if sc.get("hook_text"))
+    k = max(0.1, (limit - fixed) / max(1e-6, total - fixed)) * 0.999
+    for sc in scenes:
+        if sc.get("hook_text"):
+            continue
+        sc["duration"] = dur(sc) * k
+        for c in sc.get("characters") or []:
+            for a in c.get("actions") or []:
+                for f in ("start", "end"):
+                    if a.get(f) is not None:
+                        a[f] *= k
+        for key in sc.get("camera") or []:
+            key["time"] = key.get("time", 0) * k
+        for e in sc.get("effects") or []:
+            for f in ("start", "end"):
+                if e.get(f) is not None:
+                    e[f] *= k
+        for p in sc.get("props") or []:
+            for f in ("collapse_at", "die_at"):
+                if p.get(f) is not None and p[f] >= 0:
+                    p[f] *= k
+        st = sc.get("stat")
+        if st:
+            for f in ("count_start", "count_end"):
+                if st.get(f) is not None:
+                    st[f] *= k
+    return board
+
+
 def draw_hook(d, sc, t, OW, OH):
     """Big punchy text that is fully on screen from frame 1 and slams into place."""
     U = min(OW, OH)
@@ -147,6 +187,7 @@ def draw_overlays(layer, sc, t, dur, OW, OH):
                         CREAM + (int(220 * out_a),), U * 0.006, seed=3)
     # caption (top centre; wraps to several lines on a phone)
     cap = sc.get("caption") or ""
+    next_y = OH * 0.17 if portrait else 0.0  # where text below the caption may start (phone)
     if cap:
         f = font(U * (0.064 if portrait else 0.042), "bold")
         col = CREAM + (int(255 * out_a),)
@@ -157,6 +198,7 @@ def draw_overlays(layer, sc, t, dur, OW, OH):
             reveal_text(d, ((OW - w) / 2, y), line, f, col, t0, t, cps=32, rise=U * 0.01)
             t0 += len(line) / 32
             y += f.size * 1.25
+        next_y = max(next_y, y + U * 0.02)
     # headline (big; left on landscape, centred on a phone)
     head = sc.get("headline") or ""
     if head:
@@ -167,16 +209,19 @@ def draw_overlays(layer, sc, t, dur, OW, OH):
             col = (CREAM if li == 0 and len(lines) > 1 else GOLD)
             col = col[:3] + (int(255 * out_a),)
             if portrait:
-                xy = ((OW - d.textlength(line, font=f)) / 2, OH * 0.17 + li * f.size * 1.2)
+                xy = ((OW - d.textlength(line, font=f)) / 2, next_y + li * f.size * 1.2)
             else:
                 xy = (OW * 0.05, OH * (0.27 + li * 0.11))
             reveal_text(d, xy, line, f, col, t0, t, cps=20, rise=U * 0.015)
             t0 += len(line) / 20 + 0.15
+        if portrait:
+            next_y += len(lines) * f.size * 1.2 + U * 0.02
     # stat (big counting number; right on landscape, centred under the caption on a phone)
     st = sc.get("stat")
     if st and st.get("show"):
-        cx, cy = (OW * 0.5, OH * 0.27) if portrait else (OW * 0.82, OH * 0.25)
-        k = clamp((t - 0.3) / 1.3, 0, 1)
+        cx, cy = (OW * 0.5, max(OH * 0.27, next_y + U * 0.15 * 0.6)) if portrait else (OW * 0.82, OH * 0.25)
+        c0, c1 = float(st.get("count_start", 0.3)), float(st.get("count_end", 1.6))
+        k = clamp((t - c0) / max(0.1, c1 - c0), 0, 1)
         k = 1 - (1 - k) ** 3
         frm, to = float(st.get("from", 0)), float(st.get("to", 0))
         v = frm + (to - frm) * k
@@ -208,8 +253,9 @@ def draw_overlays(layer, sc, t, dur, OW, OH):
         x0 = (OW - w) / 2
         y0 = OH * (0.4 if portrait else 0.36)
         x = x0
+        step = min(0.12, 0.6 / max(1, len(title)))
         for i, ch in enumerate(title):
-            a = clamp((t - 0.4 - i * 0.12) / 0.15, 0, 1)
+            a = clamp((t - 0.4 - i * step) / 0.15, 0, 1)
             if a > 0:
                 s_ = ease_out_back(a)
                 fs = font(tsize * (0.6 + 0.4 * s_), "bold")
@@ -218,7 +264,7 @@ def draw_overlays(layer, sc, t, dur, OW, OH):
                 d.text((x + (cw - cw2) / 2, y0 + (tsize - tsize * (0.6 + 0.4 * s_)) * 0.6), ch, font=fs,
                        fill=(250, 238, 215, int(255 * a * out_a)))
             x += d.textlength(ch, font=f)
-        t_ul = 0.4 + len(title) * 0.12 + 0.2
+        t_ul = 0.4 + len(title) * step + 0.2
         k = ease_in_out((t - t_ul) / 0.8)
         if k > 0:
             pts = [(x0 + w * u, y0 + tsize * 1.35 + U * 0.008 * math.sin(u * 22)) for u in np.linspace(0, k, 60)]
@@ -226,7 +272,7 @@ def draw_overlays(layer, sc, t, dur, OW, OH):
         f2 = font(U * (0.05 if portrait else 0.034), "bold")
         y = y0 + tsize * 1.8
         for li, sub in enumerate([s_ for s_ in (sc.get("subtitle") or "").split("\n") if s_][:3]):
-            a = clamp((t - t_ul - 0.6 - li * 0.6) / 0.5, 0, 1) * out_a
+            a = clamp((t - t_ul - 0.1 - li * 0.3) / 0.35, 0, 1) * out_a
             col = (250, 238, 215) if li == 0 else (170, 140, 240)
             for line in wrap(sub, d, f2, OW * 0.86):
                 w2 = d.textlength(line, font=f2)
@@ -310,11 +356,14 @@ def compose(scene, actors, sc, si, t, dur, fi_global, char_color, W, H, OW, OH, 
     for a in actors:
         lights += a.draw(world, t, fi_global)
     lights += scene.draw_dynamic(world, t, front=True)
+    fx_l, flash, fx_shake = effects.draw_effects(ImageDraw.Draw(world, "RGBA"), scene, sc.get("effects"), t)
+    lights += fx_l
     draw_notebook(world, scene, sc, t, dur, char_color)
 
     box = camera_box(camera_at(sc.get("camera"), t), t, W, H)
-    if sc.get("hook_text") and t < 0.35:
-        amp = min(W, H) * 0.008 * (1 - t / 0.35)
+    amp = min(W, H) * 0.008 * (1 - t / 0.35) if sc.get("hook_text") and t < 0.35 else 0.0
+    amp = max(amp, min(W, H) * fx_shake)
+    if amp > 0:
         dx, dy = amp * math.sin(t * 90), amp * math.cos(t * 75)
         # inset first (a slight zoom) so the shaken view never leaves the world
         ax, ay = amp * 1.05, amp * 1.05 * (box[3] - box[1]) / (box[2] - box[0])
@@ -334,6 +383,8 @@ def compose(scene, actors, sc, si, t, dur, fi_global, char_color, W, H, OW, OH, 
     arr *= paper
     arr *= vig
     arr += grains[(fi_global // 2) % len(grains)]
+    if flash > 0:
+        arr = arr * (1 - flash * 0.85) + np.array([255, 244, 220], np.float32) * flash * 0.85
 
     layer = Image.new("RGBA", (OW, OH), (0, 0, 0, 0))
     draw_overlays(layer, sc, t, dur, OW, OH)
@@ -346,7 +397,7 @@ def preview(board, out_path, width=360, height=640, at=0.6):
     W, H = int(width * 1.5), int(height * 1.5)
     tex = (paper_texture(width, height), vignette(width, height), grain_bank(width, height), fog_texture(width, height))
     stills = []
-    ensure_hook(board)
+    enforce_max_duration(ensure_hook(board))
     for si, sc in enumerate(board["scenes"]):
         dur = clamp(float(sc.get("duration", 4)), 0.5, 30)
         scene = Scene(sc, W, H, seed=si + 1)
@@ -367,7 +418,7 @@ def preview(board, out_path, width=360, height=640, at=0.6):
 def render(board, out_path, width=720, height=1280, fps=30, supersample=1.5, progress=True, music=True):
     OW, OH = width, height
     W, H = int(OW * supersample), int(OH * supersample)
-    scenes = ensure_hook(board).get("scenes") or []
+    scenes = enforce_max_duration(ensure_hook(board)).get("scenes") or []
     if not scenes:
         raise ValueError("Storyboard has no scenes")
     tmp = tempfile.mkdtemp(prefix="animbot_")

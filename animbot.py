@@ -2,7 +2,7 @@
 """animbot: give it an idea or a script, get an animated MP4.
 
   python animbot.py "a cat who wants to fly to the moon"
-  python animbot.py --script my_story.txt --seconds 40
+  python animbot.py --script my_story.txt --seconds 30
   python animbot.py --storyboard out/cat.json        # re-render an edited storyboard
   python animbot.py --demo                           # offline sample, no API key needed
 """
@@ -36,7 +36,7 @@ def main():
     ap.add_argument("--script", help="Path to a text file with a script or story")
     ap.add_argument("--storyboard", help="Render an existing storyboard JSON (skips Claude)")
     ap.add_argument("--demo", action="store_true", help="Render the built-in sample (no API key)")
-    ap.add_argument("--seconds", type=int, default=40, help="Target video length (default 40)")
+    ap.add_argument("--seconds", type=int, default=30, help="Target video length in seconds (default and max 30)")
     ap.add_argument("-o", "--out", help="Output .mp4 path (default out/<title>.mp4)")
     ap.add_argument("--landscape", action="store_true", help="16:9 instead of the default 9:16 phone format")
     ap.add_argument("--fps", type=int, default=30)
@@ -56,7 +56,7 @@ def main():
             ap.error("give an idea, --script FILE, --storyboard FILE or --demo")
         from storyboard import generate_storyboard
         print("Writing storyboard with Claude...")
-        board = generate_storyboard(text, args.seconds, vertical=not args.landscape)
+        board = generate_storyboard(text, min(30, args.seconds), vertical=not args.landscape)
 
     out = Path(args.out) if args.out else Path("out") / f"{slugify(board.get('title', 'video'))}.mp4"
     out.parent.mkdir(parents=True, exist_ok=True)

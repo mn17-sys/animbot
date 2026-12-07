@@ -420,6 +420,139 @@ def p_picture(d, x, y, s, t, c, spec, part):
     return []
 
 
+# ---------------------------------------------------------------- game-ish props
+
+def _rotpts(pts, cx, cy, ang):
+    c, s_ = math.cos(ang), math.sin(ang)
+    return [(cx + (x - cx) * c - (y - cy) * s_, cy + (x - cx) * s_ + (y - cy) * c) for x, y in pts]
+
+
+def p_zipline(d, x, y, s, t, c, spec, part):
+    """Cable from (x, y) to (to_x, to_y); characters can launch onto it and ride it."""
+    if part != "static":
+        return []
+    sc = spec["_scene"]
+    pts = [(u * sc.W, sc.cable_y(u) * sc.H) for u in np.linspace(min(spec["x"], spec["to_x"]), max(spec["x"], spec["to_x"]), 40)]
+    w = max(2, int(sc.U * 0.007))
+    d.line(pts, fill=(30, 26, 40), width=w + 2)
+    d.line(pts, fill=(150, 160, 190), width=max(1, w // 2))
+    for ex in (spec["x"], spec["to_x"]):
+        if 0.03 < ex < 0.97:
+            px, py = ex * sc.W, sc.cable_y(ex) * sc.H
+            fy = sc.floor_y(ex) * sc.H
+            d.rectangle([px - w * 2, py - w * 3, px + w * 2, fy], fill=(60, 54, 70), outline=INK)
+    return [(pts[len(pts) // 2][0], pts[len(pts) // 2][1], sc.U * 0.2, (140, 170, 255), 0.12)]
+
+
+def p_walker(d, x, y, s, t, c, spec, part):
+    """A giant stone-and-brass guardian colossus. collapse_at (s) topples it."""
+    if part != "dynamic":
+        return []
+    stone = c or (92, 88, 112)
+    trim = (140, 112, 78)
+    ca = spec.get("collapse_at")
+    k = 0.0 if ca is None or ca < 0 else min(1.0, max(0.0, (t - ca) / 1.3))
+    k = k * k * (3 - 2 * k)
+    ang = 0.75 * k
+    sink = s * 0.12 * k
+    bob = math.sin(t * 1.2) * s * 0.006 * (1 - k)
+    cx, base = x, y + sink
+
+    def P(pts):
+        return _rotpts([(cx + px * s, base + py * s + bob) for px, py in pts], cx, base, ang)
+
+    shapes = [
+        ([(-0.2, 0), (-0.2, -0.38), (-0.07, -0.38), (-0.07, 0)], shade(stone, 0.8)),   # legs
+        ([(0.07, 0), (0.07, -0.38), (0.2, -0.38), (0.2, 0)], shade(stone, 0.8)),
+        ([(-0.3, -0.36), (-0.34, -0.78), (0.34, -0.78), (0.3, -0.36)], stone),         # torso
+        ([(-0.45, -0.8), (-0.3, -0.86), (-0.28, -0.7), (-0.44, -0.66)], trim),          # shoulders
+        ([(0.45, -0.8), (0.3, -0.86), (0.28, -0.7), (0.44, -0.66)], trim),
+        ([(-0.44, -0.68), (-0.48, -0.32), (-0.36, -0.3), (-0.33, -0.68)], shade(stone, 0.9)),  # arms
+        ([(0.44, -0.68), (0.48, -0.32), (0.36, -0.3), (0.33, -0.68)], shade(stone, 0.9)),
+        ([(-0.13, -0.78), (-0.12, -0.98), (0.12, -0.98), (0.13, -0.78)], shade(stone, 1.1)),   # head
+        ([(-0.32, -0.5), (0.32, -0.5), (0.3, -0.46), (-0.3, -0.46)], trim),             # belt
+    ]
+    for pts, col in shapes:
+        d.polygon(P(pts), fill=col, outline=INK)
+    pulse = (0.75 + 0.25 * math.sin(t * 3)) * (1 - k)
+    core = P([(0, -0.62)])[0]
+    eye = P([(0, -0.88)])[0]
+    r = s * 0.06
+    glow_col = (255, 170, 80)
+    d.ellipse([core[0] - r, core[1] - r, core[0] + r, core[1] + r], fill=mix((60, 50, 50), glow_col, pulse), outline=INK)
+    d.rectangle([eye[0] - s * 0.07, eye[1] - s * 0.015, eye[0] + s * 0.07, eye[1] + s * 0.015], fill=mix((50, 40, 40), glow_col, pulse))
+    lights = [(core[0], core[1], s * 0.5, glow_col, 0.5 * pulse), (eye[0], eye[1], s * 0.25, glow_col, 0.3 * pulse)]
+    if 0 < k < 1:  # dust as it falls
+        for i in range(8):
+            a = i / 8 * math.pi
+            rr = s * (0.2 + 0.5 * k)
+            px, py = cx + math.cos(a) * rr * (1 if i % 2 else -1), y - math.sin(a) * rr * 0.25
+            dr = s * 0.08 * (1 - k * 0.5)
+            d.ellipse([px - dr, py - dr, px + dr, py + dr], fill=(120, 110, 130, int(160 * (1 - k))))
+    return lights
+
+
+def p_troopers(d, x, y, s, t, c, spec, part):
+    """A squad of small lane soldiers marching (speed in widths/s); die_at knocks them over."""
+    if part != "dynamic":
+        return []
+    sc = spec["_scene"]
+    col = c or (90, 120, 170)
+    n = int(spec.get("count") or 3)
+    speed = float(spec.get("speed") or -0.04)
+    die = spec.get("die_at")
+    lights = []
+    for i in range(n):
+        xn = x / sc.W + i * 0.09 * (1 if speed < 0 else -1) * sc.U / sc.W + speed * min(t, die if die is not None and die >= 0 else t)
+        px, py = xn * sc.W, sc.floor_y(xn) * sc.H
+        dead = die is not None and die >= 0 and t >= die + i * 0.05
+        k = min(1.0, (t - die - i * 0.05) / 0.35) if dead else 0.0
+        step = math.sin(t * 9 + i) * (1 - k)
+        h = s
+        pts_body = [(px - h * 0.12, py - h * 0.35), (px + h * 0.12, py - h * 0.35), (px + h * 0.1, py - h * 0.75), (px - h * 0.1, py - h * 0.75)]
+        legs = [[(px - h * 0.05, py - h * 0.36), (px - h * 0.05 + step * h * 0.08, py)],
+                [(px + h * 0.05, py - h * 0.36), (px + h * 0.05 - step * h * 0.08, py)]]
+        head = (px, py - h * 0.86)
+        ang = (-1 if speed < 0 else 1) * -1.45 * k
+        rot = lambda P: _rotpts(P, px, py, ang)
+        alpha = int(255 * (1 - 0.5 * k))
+        for lg in legs:
+            d.line(rot(lg), fill=shade(col, 0.6) + (alpha,), width=max(2, int(h * 0.07)))
+        d.polygon(rot(pts_body), fill=col + (alpha,), outline=INK)
+        hx, hy = rot([head])[0]
+        r = h * 0.12
+        d.ellipse([hx - r, hy - r, hx + r, hy + r], fill=shade(col, 0.8) + (alpha,), outline=INK)
+        vis = (120, 230, 255) if not dead else (60, 60, 70)
+        d.rectangle([hx - r * 0.8, hy - r * 0.2, hx + r * 0.8, hy + r * 0.25], fill=vis + (alpha,))
+        if not dead:
+            lights.append((hx, hy, h * 0.3, vis, 0.25))
+    return lights
+
+
+def p_urn(d, x, y, s, t, c, spec, part):
+    """The glowing soul urn on a pedestal, with souls drifting up."""
+    if part != "dynamic":
+        return []
+    soul = c or (110, 230, 255)
+    w = s * 0.32
+    d.rectangle([x - w * 0.9, y - s * 0.25, x + w * 0.9, y], fill=(80, 74, 92), outline=INK)
+    d.rectangle([x - w * 1.05, y - s * 0.29, x + w * 1.05, y - s * 0.25], fill=(100, 92, 110), outline=INK)
+    by = y - s * 0.29
+    body = [(x - w * 0.35, by), (x - w * 0.75, by - s * 0.25), (x - w * 0.6, by - s * 0.5), (x - w * 0.3, by - s * 0.6),
+            (x + w * 0.3, by - s * 0.6), (x + w * 0.6, by - s * 0.5), (x + w * 0.75, by - s * 0.25), (x + w * 0.35, by)]
+    d.polygon(body, fill=(70, 120, 140), outline=INK)
+    d.line([(x - w * 0.7, by - s * 0.3), (x + w * 0.7, by - s * 0.3)], fill=(200, 170, 90), width=max(2, int(s * 0.03)))
+    d.ellipse([x - w * 0.32, by - s * 0.66, x + w * 0.32, by - s * 0.56], fill=soul, outline=INK)
+    rng = random.Random(3)
+    for i in range(7):
+        ph = (t * 0.35 + rng.random()) % 1
+        px = x + math.sin(t * 2 + i * 1.7) * w * 0.4
+        py = by - s * 0.62 - ph * s * 0.7
+        r = s * 0.035 * (1 - ph * 0.5)
+        d.ellipse([px - r, py - r, px + r, py + r], fill=soul + (int(220 * (1 - ph)),))
+    return [(x, by - s * 0.6, s * 1.4, soul, 0.45 + 0.1 * math.sin(t * 3))]
+
+
 PROPS = {
     # kind: (fn, anchor, default size as fraction of world height)
     "big_clock": (p_big_clock, "center", 0.55), "wall_clock": (p_wall_clock, "center", 0.12),
@@ -434,6 +567,8 @@ PROPS = {
     "sun": (p_sun, "center", 0.1), "stars": (p_stars, "center", 0.5), "cloud": (p_cloud, "center", 0.15),
     "streetlamp": (p_streetlamp, "floor", 0.45), "coins": (p_coins, "floor", 0.06), "cup": (p_cup, "floor", 0.04),
     "laptop": (p_laptop, "floor", 0.07), "picture": (p_picture, "center", 0.14),
+    "zipline": (p_zipline, "center", 0.0), "walker": (p_walker, "floor", 0.8),
+    "troopers": (p_troopers, "floor", 0.13), "urn": (p_urn, "floor", 0.22),
 }
 
 
@@ -490,6 +625,19 @@ class Scene:
             self._place_prop(p, i)
         self.bg = self._bake_lights(self.bg, self.lights)
 
+    def has_cable(self):
+        return any(p.get("kind") == "zipline" for p in self.spec.get("props", []))
+
+    def cable_y(self, x):
+        z = next((p for p in self.spec.get("props", []) if p.get("kind") == "zipline"), None)
+        if not z:
+            return self.floor_y(x) - 0.3
+        x0, y0 = float(z.get("x", 0)), float(z.get("y", 0.35))
+        x1 = float(z.get("to_x") if z.get("to_x") is not None else 1.0)
+        y1 = float(z.get("to_y") if z.get("to_y") is not None and z.get("to_y") >= 0 else y0)
+        u = min(1, max(0, (x - x0) / (x1 - x0))) if x1 != x0 else 0
+        return y0 + (y1 - y0) * u + 0.025 * 4 * u * (1 - u)
+
     def floor_y(self, x):
         if self.stairs:
             (x0, y0), (x1, y1) = self.stairs
@@ -535,6 +683,23 @@ class Scene:
             if s == "workshop":
                 d.rectangle([W * 0.42, 0, W, H * 0.055], fill=(70, 58, 52), outline=INK)
             self.fog, self.dust = 0.55, True
+        elif s == "lane":
+            # a night street lane between old buildings, occult-noir city
+            img = gradient(W, H, [(0, (26, 20, 54)), (0.5, (62, 44, 96)), (0.8, (96, 62, 110))])
+            d = ImageDraw.Draw(img)
+            self.floor = 0.82
+            gy = H * self.floor
+            skyline(d, W, H, gy, (46, 36, 78), (170, 130, 120), self.seed, 0.42, 0.10, scale=1.0)
+            skyline(d, W, H, gy, (36, 28, 58), (255, 196, 120), self.seed + 5, 0.26, 0.28, self.lights, scale=1.3)
+            d.rectangle([0, gy, W, H], fill=(44, 36, 56))
+            d.rectangle([0, gy, W, gy + max(3, H * 0.008)], fill=(90, 80, 104))
+            for k in range(14):
+                yy = gy + (H - gy) * (k / 14) ** 1.4
+                d.line([0, yy, W, yy], fill=(54, 46, 66), width=1)
+            for k in range(int(W / (self.U * 0.08)) + 1):
+                xx = k * self.U * 0.08
+                d.line([xx, gy, xx + (xx - W / 2) * 0.6, H], fill=(52, 44, 64), width=1)
+            self.fog = 0.4
         elif s == "stairwell":
             img = gradient(W, H, [(0, (70, 64, 92)), (1, (88, 80, 104))])
             d = ImageDraw.Draw(img)
@@ -639,6 +804,7 @@ class Scene:
             else:
                 y -= 0.13 * self.U * 0.9
         col = hex_rgb(p["color"]) if p.get("color") else None
+        p = dict(p, _scene=self)
         entry = (fn, x, y, s, col, p)
         target = Image.new("RGBA", (2, 2)) if p.get("front") else self.bg
         self.lights += fn(ImageDraw.Draw(target, "RGBA"), x, y, s, 0.0, col, p, "static") or []

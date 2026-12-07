@@ -4,14 +4,15 @@ import json
 
 import anthropic
 
-from character import EMOTIONS, GESTURES
+from character import ACCESSORIES, EMOTIONS, GESTURES
 from world import PROPS
 
 MODEL = "claude-opus-5-5"
 
 SETS = ["night_city", "dusk_city", "interior", "interior_warm", "workshop", "stairwell",
-        "notebook", "night_field", "day_field", "forest_night", "title", "dark"]
-HOLDING = ["none", "lantern", "book", "letter", "phone", "coin", "flower", "cup", "pen"]
+        "notebook", "night_field", "day_field", "forest_night", "lane", "title", "dark"]
+HOLDING = ["none", "lantern", "book", "letter", "phone", "coin", "flower", "cup", "pen", "bomb"]
+EFFECTS = ["explosion", "bomb", "bounce_bomb", "mines", "mega_bomb", "flash"]
 
 
 def _obj(props):
@@ -23,7 +24,7 @@ NUM, STR, INT, BOOL = {"type": "number"}, {"type": "string"}, {"type": "integer"
 ACTION = _obj({
     "type": {"type": "string", "enum": sorted(GESTURES)},
     "start": NUM, "end": NUM,
-    "to_x": NUM,
+    "to_x": NUM, "to_y": NUM,
     "emotion": {"type": "string", "enum": [""] + sorted(EMOTIONS)},
     "face": {"type": "string", "enum": ["", "left", "right", "camera"]},
 })
@@ -32,14 +33,23 @@ CHARACTER = _obj({
     "face": {"type": "string", "enum": ["left", "right", "camera"]},
     "emotion": {"type": "string", "enum": sorted(EMOTIONS)},
     "holding": {"type": "string", "enum": HOLDING},
+    "accessories": {"type": "array", "items": {"type": "string", "enum": ACCESSORIES}},
+    "accent_color": STR, "lens_color": STR, "body_color": STR,
     "actions": {"type": "array", "items": ACTION},
 })
 PROP = _obj({
     "kind": {"type": "string", "enum": sorted(PROPS)},
     "x": NUM, "y": NUM, "size": NUM, "front": BOOL, "on_table": BOOL, "color": STR, "text": STR,
+    "to_x": NUM, "to_y": NUM, "collapse_at": NUM, "die_at": NUM, "count": INT, "speed": NUM,
+})
+EFFECT = _obj({
+    "type": {"type": "string", "enum": EFFECTS},
+    "start": NUM, "end": NUM, "x": NUM, "y": NUM, "to_x": NUM, "to_y": NUM,
+    "size": NUM, "bounces": INT, "count": INT, "explode": BOOL,
 })
 CAMKEY = _obj({"time": NUM, "x": NUM, "y": NUM, "zoom": NUM, "cut": BOOL})
-STAT = _obj({"show": BOOL, "from": NUM, "to": NUM, "decimals": INT, "suffix": STR, "sub": STR, "highlight": BOOL})
+STAT = _obj({"show": BOOL, "from": NUM, "to": NUM, "decimals": INT, "suffix": STR, "sub": STR, "highlight": BOOL,
+             "count_start": NUM, "count_end": NUM})
 SCENE = _obj({
     "duration": NUM,
     "set": {"type": "string", "enum": SETS},
@@ -51,6 +61,7 @@ SCENE = _obj({
     "stat": STAT,
     "camera": {"type": "array", "items": CAMKEY},
     "props": {"type": "array", "items": PROP},
+    "effects": {"type": "array", "items": EFFECT},
     "characters": {"type": "array", "items": CHARACTER},
 })
 STORYBOARD_SCHEMA = _obj({"title": STR, "scenes": {"type": "array", "items": SCENE}})
@@ -85,7 +96,12 @@ room): {", ".join(sorted(GESTURES))}.
  - emotion changes the face from that action on: {", ".join(sorted(EMOTIONS))}.
    Use emotion to act the story: worried when something is wrong, determined when fixing,
    joyful when it works. face turns the character ("" keeps current).
- - For to_x on non-moving actions, and for any unused field, use -1. Use "" for unused text.
+ - throw (wind-up and toss what they hold), laugh. Air moves need to_x: launch (a flipping
+   leap; lands on a zipline cable if the scene has one, or at to_y if to_y >= 0, else the
+   floor), zipline (ride the cable to to_x), fall (drop to the floor).
+ - Character looks: accessories ({", ".join(ACCESSORIES)}), accent_color (helmet), lens_color
+   (goggles), body_color (outfit); [] / "" for the defaults.
+ - For to_x/to_y on actions that don't use them, and for any unused field, use -1. Use "" for unused text.
 
 PROPS: {", ".join(sorted(PROPS))}.
  Floor props sit on the floor automatically (set y to -1). Wall/sky props (big_clock,
@@ -93,6 +109,9 @@ PROPS: {", ".join(sorted(PROPS))}.
  hangs from. size is the prop height as a fraction of the frame's short side, or 0 for the default.
  on_table=true lifts small props (lantern, candle, lamp, books, cup, laptop, coins) onto a
  table. front=true draws it in front of characters. color "" = default; text is for signs.
+ Game props: zipline (a cable from x,y to to_x,to_y), walker (giant guardian; collapse_at = time it
+ topples, -1 never), troopers (count small soldiers marching at speed widths/s; die_at), urn.
+ Unused numbers: -1 (count 0).
  Glowing props (lantern, candle, lamp, window, streetlamp, moon, sun, house, tower,
  big_clock, laptop) light the scene, so use them to build mood.
 
@@ -124,7 +143,15 @@ must work instantly:
  - Do NOT open on a slow establishing shot, a title card, or empty scenery.
 Scene 2 then starts the story; open it with the headline.
 
-PACING: 4-10 scenes, each 3-9 seconds, totalling roughly the requested length. After the hook,
+EFFECTS: [{{type, start, end, x, y, to_x, to_y, size, bounces, count, explode}}] (seconds, world
+coords; y/to_y -1 = on the floor; size = blast radius as a fraction of the short side ~0.1-0.3).
+explosion at x,y at start; bomb arcs x,y -> to_x,to_y over start..end then explodes if explode;
+bounce_bomb hops `bounces` times then explodes; mines scatters `count` blinking mines from x to to_x
+(explode=true sets them all off at end); mega_bomb = huge bomb, giant blast + chain blasts + flash;
+flash = white flash from start to end. Time effects to match throw actions (release ~45% through).
+
+LENGTH: NEVER more than 30 seconds in total (hard limit; longer storyboards get squeezed).
+PACING: 4-7 scenes, each 2-6 seconds, totalling the requested length (max 30 s). After the hook,
 open with an establishing shot + headline, build a small problem, show effort/change across scenes,
 resolve it, and end on a "title" card. Pay off the hook's question clearly near the end. transition: "fade" between moments, "dissolve" for
 passing time, "cut" for quick continuity."""
@@ -158,7 +185,7 @@ def generate_storyboard(text: str, seconds: int = 30, vertical: bool = True) -> 
         thinking={"type": "adaptive"},
         output_config={"effort": "high", "format": {"type": "json_schema", "schema": STORYBOARD_SCHEMA}},
         system=SYSTEM_PROMPT + (VERTICAL_NOTES if vertical else "\nFORMAT: landscape 16:9.\n"),
-        messages=[{"role": "user", "content": f"Target length: about {seconds} seconds.\n\nIdea or script:\n{text}"}],
+        messages=[{"role": "user", "content": f"Target length: about {min(30, seconds)} seconds (never over 30).\n\nIdea or script:\n{text}"}],
     ) as stream:
         response = stream.get_final_message()
     if response.stop_reason == "refusal":
@@ -180,6 +207,11 @@ def normalize(board: dict) -> dict:
         for p in sc.get("props", []):
             if p.get("y") is not None and p["y"] < 0:
                 p["y"] = None
+            for f in ("to_x", "to_y", "collapse_at", "die_at", "speed"):
+                if p.get(f) is not None and p[f] < 0 and f != "speed":
+                    p[f] = None
+            if not p.get("speed"):
+                p.pop("speed", None)
             if not p.get("size"):
                 p["size"] = None
             if not p.get("color"):
@@ -190,9 +222,18 @@ def normalize(board: dict) -> dict:
             if not c.get("size"):
                 c["size"] = 0.34
             for a in c.get("actions", []):
-                if a.get("to_x") is not None and a["to_x"] < 0:
-                    a["to_x"] = None
+                for f in ("to_x", "to_y"):
+                    if a.get(f) is not None and a[f] < 0:
+                        a[f] = None
+            for f in ("accent_color", "lens_color", "body_color"):
+                if not c.get(f):
+                    c.pop(f, None)
+        for e in sc.get("effects") or []:
+            for f in ("x", "to_x"):
+                if e.get(f) is not None and e[f] < 0:
+                    e[f] = None
         st = sc.get("stat")
         if st and not st.get("show"):
             sc["stat"] = None
-    return ensure_hook(board)
+    from render import enforce_max_duration
+    return enforce_max_duration(ensure_hook(board))

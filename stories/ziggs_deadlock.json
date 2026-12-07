@@ -1,0 +1,666 @@
+{
+ "title": "What if Ziggs was in Deadlock?",
+ "format": "vertical",
+ "scenes": [
+  {
+   "duration": 2.0,
+   "set": "lane",
+   "transition": "cut",
+   "hook_text": "What if Ziggs was in Deadlock?",
+   "hook_emphasis": "Ziggs Deadlock",
+   "camera": [
+    {
+     "time": 0,
+     "x": 0.5,
+     "y": 0.62,
+     "zoom": 1.15,
+     "cut": false
+    },
+    {
+     "time": 2.0,
+     "x": 0.5,
+     "y": 0.64,
+     "zoom": 1.35,
+     "cut": false
+    }
+   ],
+   "props": [
+    {
+     "kind": "streetlamp",
+     "x": 0.15
+    },
+    {
+     "kind": "walker",
+     "x": 0.85,
+     "size": 0.7
+    }
+   ],
+   "characters": [
+    {
+     "name": "Ziggs",
+     "color": "#d4aa78",
+     "body_color": "#45569c",
+     "accent_color": "#b8423a",
+     "lens_color": "#7cf0a0",
+     "accessories": [
+      "pointy_ears",
+      "fur_tufts",
+      "helmet",
+      "goggles",
+      "big_grin"
+     ],
+     "holding": "bomb",
+     "x": 0.5,
+     "size": 0.62,
+     "face": "camera",
+     "emotion": "joyful",
+     "actions": [
+      {
+       "type": "laugh",
+       "start": 0.15,
+       "end": 1.9,
+       "emotion": "",
+       "face": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "duration": 5.0,
+   "set": "lane",
+   "transition": "cut",
+   "caption": "Every hero needs a gun.",
+   "headline": "His? Bouncing bombs.",
+   "camera": [
+    {
+     "time": 0,
+     "x": 0.5,
+     "y": 0.6,
+     "zoom": 1.0,
+     "cut": false
+    },
+    {
+     "time": 5.0,
+     "x": 0.5,
+     "y": 0.6,
+     "zoom": 1.08,
+     "cut": false
+    }
+   ],
+   "props": [
+    {
+     "kind": "streetlamp",
+     "x": 0.08
+    },
+    {
+     "kind": "troopers",
+     "x": 0.85,
+     "count": 3,
+     "speed": -0.03,
+     "die_at": 2.2,
+     "size": 0.2
+    }
+   ],
+   "effects": [
+    {
+     "type": "bounce_bomb",
+     "start": 0.85,
+     "end": 2.2,
+     "x": 0.33,
+     "y": 0.66,
+     "to_x": 0.77,
+     "bounces": 3,
+     "size": 0.2
+    },
+    {
+     "type": "explosion",
+     "start": 2.35,
+     "end": 2.35,
+     "x": 0.88,
+     "size": 0.16
+    }
+   ],
+   "characters": [
+    {
+     "name": "Ziggs",
+     "color": "#d4aa78",
+     "body_color": "#45569c",
+     "accent_color": "#b8423a",
+     "lens_color": "#7cf0a0",
+     "accessories": [
+      "pointy_ears",
+      "fur_tufts",
+      "helmet",
+      "goggles",
+      "big_grin"
+     ],
+     "holding": "bomb",
+     "x": 0.25,
+     "size": 0.5,
+     "face": "right",
+     "emotion": "determined",
+     "actions": [
+      {
+       "type": "throw",
+       "start": 0.5,
+       "end": 1.3,
+       "emotion": "",
+       "face": ""
+      },
+      {
+       "type": "laugh",
+       "start": 2.5,
+       "end": 4.2,
+       "emotion": "joyful",
+       "face": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "duration": 5.0,
+   "set": "lane",
+   "transition": "cut",
+   "caption": "Satchel Charge = his dash.",
+   "headline": "Zipline in one jump.",
+   "camera": [
+    {
+     "time": 0,
+     "x": 0.4,
+     "y": 0.58,
+     "zoom": 1.1,
+     "cut": false
+    },
+    {
+     "time": 1.5,
+     "x": 0.42,
+     "y": 0.55,
+     "zoom": 1.1,
+     "cut": false
+    },
+    {
+     "time": 4.3,
+     "x": 0.62,
+     "y": 0.55,
+     "zoom": 1.1,
+     "cut": false
+    }
+   ],
+   "props": [
+    {
+     "kind": "zipline",
+     "x": 0.0,
+     "y": 0.44,
+     "to_x": 1.0,
+     "to_y": 0.52
+    },
+    {
+     "kind": "streetlamp",
+     "x": 0.85
+    }
+   ],
+   "effects": [
+    {
+     "type": "bomb",
+     "start": 0.48,
+     "end": 0.95,
+     "x": 0.25,
+     "y": 0.68,
+     "to_x": 0.16,
+     "size": 0.12,
+     "explode": true
+    }
+   ],
+   "characters": [
+    {
+     "name": "Ziggs",
+     "color": "#d4aa78",
+     "body_color": "#45569c",
+     "accent_color": "#b8423a",
+     "lens_color": "#7cf0a0",
+     "accessories": [
+      "pointy_ears",
+      "fur_tufts",
+      "helmet",
+      "goggles",
+      "big_grin"
+     ],
+     "holding": "bomb",
+     "x": 0.2,
+     "size": 0.42,
+     "face": "right",
+     "emotion": "joyful",
+     "actions": [
+      {
+       "type": "throw",
+       "start": 0.2,
+       "end": 0.8,
+       "emotion": "",
+       "face": ""
+      },
+      {
+       "type": "launch",
+       "start": 0.95,
+       "end": 1.6,
+       "emotion": "joyful",
+       "face": "",
+       "to_x": 0.36
+      },
+      {
+       "type": "zipline",
+       "start": 1.7,
+       "end": 4.3,
+       "emotion": "",
+       "face": "",
+       "to_x": 0.9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "duration": 5.0,
+   "set": "lane",
+   "transition": "cut",
+   "caption": "Short Fuse shots hit structures harder.",
+   "stat": {
+    "show": true,
+    "from": 100,
+    "to": 0,
+    "decimals": 0,
+    "suffix": "%",
+    "sub": "Walker HP",
+    "highlight": true,
+    "count_start": 0.6,
+    "count_end": 3.6
+   },
+   "camera": [
+    {
+     "time": 0,
+     "x": 0.5,
+     "y": 0.6,
+     "zoom": 1.0,
+     "cut": false
+    },
+    {
+     "time": 5.0,
+     "x": 0.5,
+     "y": 0.6,
+     "zoom": 1.05,
+     "cut": false
+    }
+   ],
+   "props": [
+    {
+     "kind": "walker",
+     "x": 0.7,
+     "size": 0.8,
+     "collapse_at": 3.6
+    }
+   ],
+   "effects": [
+    {
+     "type": "bomb",
+     "start": 0.58,
+     "end": 1.0,
+     "x": 0.27,
+     "y": 0.66,
+     "to_x": 0.64,
+     "to_y": 0.62,
+     "size": 0.12
+    },
+    {
+     "type": "bomb",
+     "start": 1.48,
+     "end": 1.9,
+     "x": 0.27,
+     "y": 0.66,
+     "to_x": 0.72,
+     "to_y": 0.55,
+     "size": 0.12
+    },
+    {
+     "type": "bomb",
+     "start": 2.38,
+     "end": 2.8,
+     "x": 0.27,
+     "y": 0.66,
+     "to_x": 0.66,
+     "to_y": 0.66,
+     "size": 0.12
+    },
+    {
+     "type": "bomb",
+     "start": 3.28,
+     "end": 3.6,
+     "x": 0.27,
+     "y": 0.66,
+     "to_x": 0.7,
+     "to_y": 0.6,
+     "size": 0.14
+    },
+    {
+     "type": "explosion",
+     "start": 3.75,
+     "end": 3.75,
+     "x": 0.72,
+     "size": 0.3
+    }
+   ],
+   "characters": [
+    {
+     "name": "Ziggs",
+     "color": "#d4aa78",
+     "body_color": "#45569c",
+     "accent_color": "#b8423a",
+     "lens_color": "#7cf0a0",
+     "accessories": [
+      "pointy_ears",
+      "fur_tufts",
+      "helmet",
+      "goggles",
+      "big_grin"
+     ],
+     "holding": "bomb",
+     "x": 0.2,
+     "size": 0.42,
+     "face": "right",
+     "emotion": "determined",
+     "actions": [
+      {
+       "type": "throw",
+       "start": 0.3,
+       "end": 0.9,
+       "emotion": "",
+       "face": ""
+      },
+      {
+       "type": "throw",
+       "start": 1.2,
+       "end": 1.8,
+       "emotion": "",
+       "face": ""
+      },
+      {
+       "type": "throw",
+       "start": 2.1,
+       "end": 2.7,
+       "emotion": "",
+       "face": ""
+      },
+      {
+       "type": "throw",
+       "start": 3.0,
+       "end": 3.6,
+       "emotion": "",
+       "face": ""
+      },
+      {
+       "type": "laugh",
+       "start": 3.9,
+       "end": 4.9,
+       "emotion": "joyful",
+       "face": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "duration": 5.0,
+   "set": "lane",
+   "transition": "cut",
+   "caption": "Need to melee the Urn to steal it?",
+   "headline": "Not through 11 mines.",
+   "camera": [
+    {
+     "time": 0,
+     "x": 0.5,
+     "y": 0.6,
+     "zoom": 1.0,
+     "cut": false
+    },
+    {
+     "time": 5.0,
+     "x": 0.55,
+     "y": 0.62,
+     "zoom": 1.08,
+     "cut": false
+    }
+   ],
+   "props": [
+    {
+     "kind": "urn",
+     "x": 0.75,
+     "size": 0.3
+    },
+    {
+     "kind": "troopers",
+     "x": 1.08,
+     "count": 1,
+     "speed": -0.11,
+     "die_at": 3.0,
+     "color": "#a05a5a",
+     "size": 0.2
+    }
+   ],
+   "effects": [
+    {
+     "type": "mines",
+     "start": 0.75,
+     "end": 4.8,
+     "x": 0.3,
+     "y": 0.66,
+     "to_x": 0.95,
+     "count": 11,
+     "explode": false
+    },
+    {
+     "type": "explosion",
+     "start": 3.0,
+     "end": 3.0,
+     "x": 0.75,
+     "size": 0.15
+    }
+   ],
+   "characters": [
+    {
+     "name": "Ziggs",
+     "color": "#d4aa78",
+     "body_color": "#45569c",
+     "accent_color": "#b8423a",
+     "lens_color": "#7cf0a0",
+     "accessories": [
+      "pointy_ears",
+      "fur_tufts",
+      "helmet",
+      "goggles",
+      "big_grin"
+     ],
+     "holding": "bomb",
+     "x": 0.22,
+     "size": 0.42,
+     "face": "right",
+     "emotion": "skeptical",
+     "actions": [
+      {
+       "type": "throw",
+       "start": 0.4,
+       "end": 1.1,
+       "emotion": "",
+       "face": ""
+      },
+      {
+       "type": "look_around",
+       "start": 1.5,
+       "end": 2.8,
+       "emotion": "",
+       "face": ""
+      },
+      {
+       "type": "laugh",
+       "start": 3.2,
+       "end": 4.6,
+       "emotion": "joyful",
+       "face": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "duration": 5.0,
+   "set": "lane",
+   "transition": "cut",
+   "caption": "Mega Inferno Bomb.",
+   "headline": "Whole lane: gone.",
+   "camera": [
+    {
+     "time": 0,
+     "x": 0.45,
+     "y": 0.6,
+     "zoom": 1.1,
+     "cut": false
+    },
+    {
+     "time": 2.0,
+     "x": 0.5,
+     "y": 0.6,
+     "zoom": 1.0,
+     "cut": false
+    },
+    {
+     "time": 5.0,
+     "x": 0.5,
+     "y": 0.6,
+     "zoom": 1.0,
+     "cut": false
+    }
+   ],
+   "props": [
+    {
+     "kind": "troopers",
+     "x": 0.62,
+     "count": 4,
+     "speed": -0.02,
+     "die_at": 2.0,
+     "size": 0.2
+    },
+    {
+     "kind": "streetlamp",
+     "x": 0.9
+    }
+   ],
+   "effects": [
+    {
+     "type": "mega_bomb",
+     "start": 0.75,
+     "end": 3.0,
+     "x": 0.3,
+     "y": 0.62,
+     "to_x": 0.72,
+     "size": 0.3
+    }
+   ],
+   "characters": [
+    {
+     "name": "Ziggs",
+     "color": "#d4aa78",
+     "body_color": "#45569c",
+     "accent_color": "#b8423a",
+     "lens_color": "#7cf0a0",
+     "accessories": [
+      "pointy_ears",
+      "fur_tufts",
+      "helmet",
+      "goggles",
+      "big_grin"
+     ],
+     "holding": "bomb",
+     "x": 0.18,
+     "size": 0.42,
+     "face": "right",
+     "emotion": "joyful",
+     "actions": [
+      {
+       "type": "throw",
+       "start": 0.3,
+       "end": 1.3,
+       "emotion": "",
+       "face": ""
+      },
+      {
+       "type": "surprised",
+       "start": 2.0,
+       "end": 2.7,
+       "emotion": "",
+       "face": ""
+      },
+      {
+       "type": "laugh",
+       "start": 3.1,
+       "end": 4.6,
+       "emotion": "joyful",
+       "face": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "duration": 2.5,
+   "set": "title",
+   "transition": "cut",
+   "title_text": "ZIGGS x DEADLOCK",
+   "subtitle": "Would you main him?",
+   "camera": [
+    {
+     "time": 0,
+     "x": 0.5,
+     "y": 0.5,
+     "zoom": 1.0,
+     "cut": false
+    },
+    {
+     "time": 2.5,
+     "x": 0.5,
+     "y": 0.5,
+     "zoom": 1.04,
+     "cut": false
+    }
+   ],
+   "characters": [
+    {
+     "name": "Ziggs",
+     "color": "#d4aa78",
+     "body_color": "#45569c",
+     "accent_color": "#b8423a",
+     "lens_color": "#7cf0a0",
+     "accessories": [
+      "pointy_ears",
+      "fur_tufts",
+      "helmet",
+      "goggles",
+      "big_grin"
+     ],
+     "holding": "bomb",
+     "x": 0.5,
+     "size": 0.4,
+     "face": "camera",
+     "emotion": "joyful",
+     "actions": [
+      {
+       "type": "wave",
+       "start": 0.6,
+       "end": 2.2,
+       "emotion": "",
+       "face": ""
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

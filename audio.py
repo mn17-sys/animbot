@@ -5,6 +5,8 @@ import wave
 
 import numpy as np
 
+import effects
+
 SR = 44100
 
 
@@ -106,6 +108,29 @@ def soundtrack(timeline, total, path, seed=0):
                 elif s["kind"] in ("cheer", "jump", "surprised"):
                     for k, m in enumerate((76, 79, 84)):
                         _add(sfx, _note(midi(m), 2.0, "bell"), start + s["t0"] + 0.1 + k * 0.09, 0.07)
+        for at, kind, size in effects.effect_events(sc.get("effects")):
+            at += start
+            if kind in ("boom", "mega"):
+                big = kind == "mega"
+                L = 2.5 if big else 1.2
+                tt = np.arange(int(L * SR)) / SR
+                f0 = 38 if big else 55 + 30 * (1 - min(1, size / 0.3))
+                thump = np.sin(2 * np.pi * (f0 + 60 * np.exp(-tt * 15)) * tt) * np.exp(-tt * (1.6 if big else 4))
+                crack = _noise_burst(L, lp=0.25, decay=2.5 if big else 6, seed=int(at * 100) % 97)
+                g = 1.0 if big else min(0.75, 0.3 + size * 1.5)
+                _add(sfx, thump * 0.9 + crack * 0.6, at, g)
+            elif kind == "bounce":
+                _add(sfx, _noise_burst(0.15, lp=0.4, decay=70, seed=3) + _note(midi(64), 0.15, "pluck") * 0.5, at, 0.3)
+            elif kind == "beep":
+                _add(sfx, _note(midi(93), 0.12, "pluck"), at, 0.12)
+            elif kind == "throw":
+                w = _noise_burst(0.35, lp=0.08, decay=5, seed=8) * np.sin(np.linspace(0, np.pi, int(0.35 * SR)))
+                _add(sfx, w, at, 0.3)
+        for a in actors:  # fuse hiss + giggle cue on laughs
+            for s_ in a.segs:
+                if s_["kind"] == "laugh" and s_["t1"] < 1e8:
+                    for k in range(4):
+                        _add(sfx, _note(midi(84 - k * 2), 0.25, "pluck"), start + s_["t0"] + 0.08 + k * 0.13, 0.08)
         st = sc.get("stat")
         if st and st.get("show"):
             _add(sfx, _note(midi(88), 0.6, "bell"), start + 0.25, 0.05)
