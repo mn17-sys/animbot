@@ -1,0 +1,493 @@
+{
+  "title": "The Last Lamp",
+  "format": "vertical",
+  "scenes": [
+    {
+      "duration": 2.2,
+      "set": "workshop",
+      "transition": "cut",
+      "hook_text": "This lamp refuses to stay lit.",
+      "hook_emphasis": "refuses",
+      "camera": [
+        {
+          "time": 0,
+          "x": 0.55,
+          "y": 0.6,
+          "zoom": 1.15
+        },
+        {
+          "time": 2.2,
+          "x": 0.58,
+          "y": 0.62,
+          "zoom": 1.32
+        }
+      ],
+      "props": [
+        {
+          "kind": "gear",
+          "x": 0.86,
+          "y": 0.55,
+          "size": 0.16
+        },
+        {
+          "kind": "table",
+          "x": 0.76,
+          "size": 0.2
+        },
+        {
+          "kind": "lantern",
+          "x": 0.82,
+          "on_table": true,
+          "size": 0.11
+        }
+      ],
+      "characters": [
+        {
+          "name": "Pip",
+          "color": "#e8a65a",
+          "size": 0.62,
+          "x": 0.34,
+          "face": "right",
+          "emotion": "worried",
+          "holding": "none",
+          "actions": [
+            {
+              "type": "surprised",
+              "start": 0.05,
+              "end": 0.7,
+              "emotion": "surprised"
+            },
+            {
+              "type": "point",
+              "start": 0.9,
+              "end": 2.2,
+              "emotion": "worried"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "duration": 5.5,
+      "set": "night_city",
+      "transition": "cut",
+      "headline": "Every lamp in town\nis lit by hand.",
+      "camera": [
+        {
+          "time": 0,
+          "x": 0.5,
+          "y": 0.5,
+          "zoom": 1.0
+        },
+        {
+          "time": 5.5,
+          "x": 0.5,
+          "y": 0.56,
+          "zoom": 1.1
+        }
+      ],
+      "props": [
+        {
+          "kind": "moon",
+          "x": 0.74,
+          "y": 0.36,
+          "size": 0.1
+        },
+        {
+          "kind": "stars",
+          "x": 0.5,
+          "y": 0.42,
+          "size": 0.35
+        },
+        {
+          "kind": "streetlamp",
+          "x": 0.18,
+          "size": 0.42
+        },
+        {
+          "kind": "streetlamp",
+          "x": 0.58,
+          "size": 0.42
+        },
+        {
+          "kind": "streetlamp",
+          "x": 0.9,
+          "size": 0.42
+        }
+      ],
+      "characters": [
+        {
+          "name": "Pip",
+          "color": "#e8a65a",
+          "size": 0.22,
+          "x": 0.25,
+          "face": "right",
+          "emotion": "neutral",
+          "holding": "lantern",
+          "actions": [
+            {
+              "type": "walk",
+              "start": 1.0,
+              "end": 5.2,
+              "to_x": 0.6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "duration": 5.5,
+      "set": "stairwell",
+      "transition": "fade",
+      "label": "Night 1",
+      "caption": "Every night, Pip climbs the old stairs.",
+      "camera": [
+        {
+          "time": 0,
+          "x": 0.35,
+          "y": 0.72,
+          "zoom": 1.15
+        },
+        {
+          "time": 5.5,
+          "x": 0.62,
+          "y": 0.66,
+          "zoom": 1.2
+        }
+      ],
+      "props": [],
+      "characters": [
+        {
+          "name": "Pip",
+          "color": "#e8a65a",
+          "size": 0.5,
+          "x": 0.18,
+          "face": "right",
+          "emotion": "neutral",
+          "holding": "lantern",
+          "actions": [
+            {
+              "type": "climb",
+              "start": 0.4,
+              "end": 5.2,
+              "to_x": 0.72
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "duration": 8,
+      "set": "workshop",
+      "transition": "fade",
+      "label": "Night 1",
+      "caption": "One lamp never stays lit.",
+      "stat": {
+        "show": true,
+        "from": 0,
+        "to": 3,
+        "decimals": 0,
+        "suffix": " min",
+        "sub": "how long it burns",
+        "highlight": false
+      },
+      "camera": [
+        {
+          "time": 0,
+          "x": 0.5,
+          "y": 0.5,
+          "zoom": 1.0
+        },
+        {
+          "time": 8,
+          "x": 0.52,
+          "y": 0.54,
+          "zoom": 1.06
+        }
+      ],
+      "props": [
+        {
+          "kind": "big_clock",
+          "x": 0.4,
+          "y": 0.6,
+          "size": 0.52
+        },
+        {
+          "kind": "gear",
+          "x": 0.86,
+          "y": 0.52,
+          "size": 0.2
+        },
+        {
+          "kind": "gear",
+          "x": 0.82,
+          "y": 0.63,
+          "size": 0.12
+        },
+        {
+          "kind": "table",
+          "x": 0.8,
+          "size": 0.18
+        },
+        {
+          "kind": "lantern",
+          "x": 0.86,
+          "on_table": true,
+          "size": 0.1
+        },
+        {
+          "kind": "books",
+          "x": 0.72,
+          "on_table": true,
+          "size": 0.07
+        }
+      ],
+      "characters": [
+        {
+          "name": "Pip",
+          "color": "#e8a65a",
+          "size": 0.55,
+          "x": 0.22,
+          "face": "right",
+          "emotion": "neutral",
+          "holding": "none",
+          "actions": [
+            {
+              "type": "walk",
+              "start": 0.6,
+              "end": 2.6,
+              "to_x": 0.48
+            },
+            {
+              "type": "reach",
+              "start": 3.0,
+              "end": 4.6,
+              "emotion": "worried"
+            },
+            {
+              "type": "think",
+              "start": 5.1,
+              "end": 7.7,
+              "emotion": "curious",
+              "face": "camera"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "duration": 6,
+      "set": "notebook",
+      "transition": "dissolve",
+      "label": "Night 2",
+      "notebook_lines": [
+        "Night 1  wick too short",
+        "Night 2  new wick",
+        "Night 3  more oil?",
+        "Night 4  clean glass"
+      ],
+      "camera": [
+        {
+          "time": 0,
+          "x": 0.5,
+          "y": 0.5,
+          "zoom": 1.0
+        },
+        {
+          "time": 6,
+          "x": 0.45,
+          "y": 0.42,
+          "zoom": 1.12
+        }
+      ],
+      "props": [],
+      "characters": []
+    },
+    {
+      "duration": 7,
+      "set": "workshop",
+      "transition": "fade",
+      "label": "Night 5",
+      "caption": "Small fixes. One at a time.",
+      "stat": {
+        "show": true,
+        "from": 3,
+        "to": 60,
+        "decimals": 0,
+        "suffix": " min",
+        "sub": "and counting",
+        "highlight": true
+      },
+      "camera": [
+        {
+          "time": 0,
+          "x": 0.62,
+          "y": 0.62,
+          "zoom": 1.3
+        },
+        {
+          "time": 3.5,
+          "x": 0.64,
+          "y": 0.64,
+          "zoom": 1.4
+        },
+        {
+          "time": 3.6,
+          "x": 0.5,
+          "y": 0.55,
+          "zoom": 1.0,
+          "cut": true
+        },
+        {
+          "time": 7,
+          "x": 0.5,
+          "y": 0.55,
+          "zoom": 1.05
+        }
+      ],
+      "props": [
+        {
+          "kind": "big_clock",
+          "x": 0.4,
+          "y": 0.6,
+          "size": 0.52
+        },
+        {
+          "kind": "gear",
+          "x": 0.86,
+          "y": 0.52,
+          "size": 0.2
+        },
+        {
+          "kind": "table",
+          "x": 0.8,
+          "size": 0.18
+        },
+        {
+          "kind": "lantern",
+          "x": 0.86,
+          "on_table": true,
+          "size": 0.1
+        }
+      ],
+      "characters": [
+        {
+          "name": "Pip",
+          "color": "#e8a65a",
+          "size": 0.55,
+          "x": 0.5,
+          "face": "right",
+          "emotion": "determined",
+          "holding": "none",
+          "actions": [
+            {
+              "type": "write",
+              "start": 0.4,
+              "end": 3.0,
+              "emotion": "determined"
+            },
+            {
+              "type": "surprised",
+              "start": 3.7,
+              "end": 4.4,
+              "emotion": "surprised"
+            },
+            {
+              "type": "cheer",
+              "start": 4.5,
+              "end": 6.6,
+              "emotion": "joyful"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "duration": 5.5,
+      "set": "dusk_city",
+      "transition": "fade",
+      "label": "Night 5",
+      "caption": "Every lamp, lit.",
+      "camera": [
+        {
+          "time": 0,
+          "x": 0.5,
+          "y": 0.6,
+          "zoom": 1.15
+        },
+        {
+          "time": 5.5,
+          "x": 0.5,
+          "y": 0.55,
+          "zoom": 1.0
+        }
+      ],
+      "props": [
+        {
+          "kind": "moon",
+          "x": 0.25,
+          "y": 0.38,
+          "size": 0.09
+        },
+        {
+          "kind": "streetlamp",
+          "x": 0.15,
+          "size": 0.42
+        },
+        {
+          "kind": "streetlamp",
+          "x": 0.85,
+          "size": 0.42
+        }
+      ],
+      "characters": [
+        {
+          "name": "Pip",
+          "color": "#e8a65a",
+          "size": 0.24,
+          "x": 0.3,
+          "face": "right",
+          "emotion": "happy",
+          "holding": "lantern",
+          "actions": [
+            {
+              "type": "walk",
+              "start": 0.5,
+              "end": 3.2,
+              "to_x": 0.55
+            },
+            {
+              "type": "wave",
+              "start": 3.5,
+              "end": 5.2,
+              "emotion": "happy"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "duration": 5,
+      "set": "title",
+      "transition": "fade",
+      "title_text": "LAMPLIGHT",
+      "subtitle": "One small fix each night.\nIt adds up.",
+      "camera": [
+        {
+          "time": 0,
+          "x": 0.5,
+          "y": 0.5,
+          "zoom": 1.0
+        },
+        {
+          "time": 5,
+          "x": 0.5,
+          "y": 0.5,
+          "zoom": 1.04
+        }
+      ],
+      "props": [],
+      "characters": []
+    }
+  ]
+}
