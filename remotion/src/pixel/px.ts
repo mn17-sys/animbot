@@ -91,6 +91,13 @@ export class Pix {
       this.p(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), c);
     }
   }
+  /** Tint pixels inside a polygon toward c (light beams, colour pools). */
+  tintPoly(pts: number[][], c: Col, amt: number) {
+    const tmp = new Pix(this.W, this.H);
+    tmp.ox = this.ox; tmp.oy = this.oy;
+    tmp.poly(pts, 1);
+    for (let i = 0; i < this.data.length; i++) if (tmp.data[i]) this.data[i] = mixc(this.data[i], c, amt);
+  }
   /** Even-odd scanline polygon fill. */
   poly(pts: number[][], c: Col, dither = 1) {
     if (pts.length < 3) return;

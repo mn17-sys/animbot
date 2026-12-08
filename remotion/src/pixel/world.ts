@@ -1,5 +1,6 @@
 // Pixel sets (parallax backgrounds) and props. World coords are 0..1 of the canvas, like the storybook engine.
 import {Pal} from './palette';
+import {garden, park, street} from './cursed';
 import {Col, Pix, bayer, hash, lighten, mixc} from './px';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -10,8 +11,9 @@ const FAMILY: Record<string, string> = {
   day_field: 'field', night_field: 'field', forest_night: 'forest',
   interior: 'room', interior_warm: 'room', workshop: 'room', notebook: 'room',
   title: 'dark', dark: 'dark',
+  apple_street: 'street', apple_park: 'park', apple_garden: 'garden',
 };
-const FLOORS: Record<string, number> = {lane: 0.82, field: 0.84, forest: 0.84, room: 0.82, dark: 0.84};
+const FLOORS: Record<string, number> = {street: 0.82, park: 0.82, garden: 0.82, lane: 0.82, field: 0.84, forest: 0.84, room: 0.82, dark: 0.84};
 
 export class PScene {
   spec: any; W: number; H: number; U: number; set: string; family: string; floor: number; pal: Pal; seed: number;
@@ -33,11 +35,21 @@ export class PScene {
     return y0 + (y1 - y0) * u + 0.025 * 4 * u * (1 - u);
   }
   floorY(_x: number) { return this.floor; }
+  /** Colour + amount that characters are tinted by so they sit in the scene's light. */
+  get ambient(): [Col, number] | null {
+    if (this.family === 'street' || this.family === 'park') return [this.pal.shadow, 0.14];
+    if (this.family === 'garden') return [this.pal.leaf[1], 0.16];
+    return null;
+  }
   get floorPx() { return Math.round(this.floor * this.H); }
 
   // ------------------------------------------------------------------ backgrounds
   background(px: Pix, t: number) {
     const f = this.family;
+    const ctx = {px, pal: this.pal, fl: this.floorPx, t, seed: this.seed};
+    if (f === 'street') return street(ctx);
+    if (f === 'park') return park(ctx);
+    if (f === 'garden') return garden(ctx);
     if (f === 'dark') return this.bgDark(px, t);
     if (f === 'room') return this.bgRoom(px, t);
     this.bgOutdoor(px, t, f);
@@ -207,7 +219,7 @@ export class PScene {
 
   /** Foreground grass that sits in front of everything (parallax 1.25). */
   foreground(px: Pix, t: number) {
-    if (this.family === 'dark' || this.family === 'room') return;
+    if (this.family === 'dark' || this.family === 'room' || this.family === 'street') return;
     const {pal, H} = this;
     for (let i = -1; i < 9; i++) {
       if (hash(i, 81) < 0.5) continue;

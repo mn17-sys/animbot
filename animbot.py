@@ -7,6 +7,7 @@
   python animbot.py --demo                           # offline sample, no API key needed
   python animbot.py --storyboard stories/x.json --hd   # renders with Remotion (default)
   python animbot.py --storyboard stories/x.json --hd --style pixel   # 2D pixel-art look
+  python animbot.py --storyboard stories/x.json --hd --music sound.mp3 --music-start 12   # your own track
 """
 
 import argparse
@@ -45,6 +46,9 @@ def main():
     ap.add_argument("--preview", action="store_true", help="Only save a contact sheet of stills (fast)")
     ap.add_argument("--hd", action="store_true", help="Full HD: 1080x1920 (or 1920x1080 with --landscape)")
     ap.add_argument("--no-audio", action="store_true", help="Skip the soundtrack")
+    ap.add_argument("--music", help='Audio file to use as the music (replaces the built-in score), or "none" for SFX + voice only')
+    ap.add_argument("--music-volume", type=float, default=0.6, help="Level of --music (0-1, default 0.6)")
+    ap.add_argument("--music-start", type=float, default=0.0, help="Start this many seconds into --music (e.g. at the drop)")
     ap.add_argument("--style", choices=["storybook", "pixel"],
                     help="Look: storybook (default) or pixel (2D pixel art). Defaults to the storyboard's \"style\"")
     ap.add_argument("--engine", choices=["remotion", "pillow"], default="remotion",
@@ -80,7 +84,8 @@ def main():
     print(f"Rendering with {args.engine}...")
     if args.engine == "remotion":
         from render_remotion import render as render_remotion
-        render_remotion(board, str(out), hd=args.hd, fps=args.fps, music=not args.no_audio, style=args.style)
+        render_remotion(board, str(out), hd=args.hd, fps=args.fps, music=not args.no_audio, style=args.style,
+                        music_file=args.music, music_volume=args.music_volume, music_start=args.music_start)
     else:
         from render import render
         if vertical_of(board, args):

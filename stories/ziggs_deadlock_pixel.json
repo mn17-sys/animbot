@@ -4,7 +4,7 @@
  "scenes": [
   {
    "duration": 2.0,
-   "set": "lane",
+   "set": "apple_street",
    "transition": "cut",
    "hook_text": "What if Ziggs was in Deadlock?",
    "hook_emphasis": "Ziggs Deadlock",
@@ -64,11 +64,13 @@
       }
      ]
     }
-   ]
+   ],
+   "voiceover": "What if Ziggs was in Deadlock?",
+   "voiceover_file": "voice/ziggs_deadlock_pixel_1.wav"
   },
   {
    "duration": 5.0,
-   "set": "lane",
+   "set": "apple_street",
    "transition": "cut",
    "caption": "Every hero needs a gun.",
    "headline": "His? Bouncing bombs.",
@@ -161,7 +163,7 @@
   },
   {
    "duration": 5.0,
-   "set": "lane",
+   "set": "apple_park",
    "transition": "cut",
    "caption": "Satchel Charge = his dash.",
    "headline": "Zipline in one jump.",
@@ -262,7 +264,7 @@
   },
   {
    "duration": 5.0,
-   "set": "lane",
+   "set": "apple_street",
    "transition": "cut",
    "caption": "Short Fuse shots hit structures harder.",
    "stat": {
@@ -410,7 +412,7 @@
   },
   {
    "duration": 5.0,
-   "set": "lane",
+   "set": "apple_garden",
    "transition": "cut",
    "caption": "Need to melee the Urn to steal it?",
    "headline": "Not through 11 mines.",
@@ -512,7 +514,7 @@
   },
   {
    "duration": 5.0,
-   "set": "lane",
+   "set": "apple_park",
    "transition": "cut",
    "caption": "Mega Inferno Bomb.",
    "headline": "Whole lane: gone.",
@@ -611,5 +613,5 @@
   }
  ],
  "style": "pixel",
- "palette": "moss"
+ "palette": "apple"
 }

@@ -14,11 +14,16 @@ export type Pal = {
   warm: Col[]; // fire ramp: white-hot -> red
   smoke: Col[]; // dark -> light
   cream: Col; gold: Col; cyan: Col; red: Col;
+  x?: Record<string, Col>; // extra named colours some sets use
 };
 
-const P = (o: Record<string, string | string[]>, name: string): Pal => {
+const P = (o: Record<string, any>, name: string): Pal => {
   const out: any = {name};
-  for (const [k, v] of Object.entries(o)) out[k] = Array.isArray(v) ? v.map(col) : col(v);
+  for (const [k, v] of Object.entries(o)) {
+    if (k === 'x') continue;
+    out[k] = Array.isArray(v) ? v.map(col) : col(v);
+  }
+  if ((o as any).x) out.x = Object.fromEntries(Object.entries((o as any).x).map(([k, v]) => [k, col(v as string)]));
   return out as Pal;
 };
 
@@ -36,6 +41,24 @@ export const PALETTES: Record<string, Pal> = {
     smoke: ['#2c2230', '#4a3e48', '#6e6266', '#958a84'],
     cream: '#f2e8cc', gold: '#f2c24e', cyan: '#7fe0d8', red: '#d2463c',
   }, 'moss'),
+  // apple: occult 1920s city at night (brick, neon, emerald light, teal haze)
+  apple: P({
+    ink: '#0d0b16', shadow: '#1d1930',
+    sky: ['#10142a', '#171e38', '#1f2a46', '#283852', '#34485e'],
+    sun: '#a8d0d0', far: '#121729', far2: '#26344a',
+    mid: '#2e1e26', mid2: '#4a2a2c',
+    leaf: ['#0c1c18', '#123a2a', '#1a5c38', '#38904a', '#86e070'],
+    ground: ['#101019', '#191a28', '#242838', '#363c50'],
+    stone: ['#26263a', '#40405a', '#666880', '#a6a6ba'],
+    warm: ['#fff6d8', '#ffd86a', '#f39a38', '#c8502c', '#7a2a26'],
+    smoke: ['#1a1824', '#33303e', '#4e4a58', '#6e6a76'],
+    cream: '#f2e6c8', gold: '#ffc45a', cyan: '#6ee6f0', red: '#e8404c',
+    x: {
+      brick: '#4a2a2c', brickD: '#331c22', brickL: '#6a3a34', window: '#ffc864', windowD: '#1a2036',
+      neonA: '#ff3e6c', neonB: '#5ef0ff', neonC: '#ffb03a', occult: '#7dff86', haze: '#5a8494',
+      dusk: '#5a3e66', plaza: '#a4a2ba', plazaD: '#7e7c98', bark: '#221a26', barkL: '#3a2c38',
+    },
+  }, 'apple'),
   // ember: rust night with orange light
   ember: P({
     ink: '#160e12', shadow: '#2a1418',

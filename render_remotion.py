@@ -33,7 +33,7 @@ def _ensure_installed():
     subprocess.run([npm, "install"], cwd=PROJECT, check=True)
 
 
-def _soundtrack(board, fps, wav_path):
+def _soundtrack(board, fps, wav_path, music_file=None, music_volume=0.6, music_start=0.0):
     """Same synced soundtrack as before: timing comes from the storyboard (scene lengths in whole frames)."""
     timeline, t = [], 0.0
     for i, sc in enumerate(board["scenes"]):
@@ -42,10 +42,11 @@ def _soundtrack(board, fps, wav_path):
         actors = [Actor(c, scene, 360, 640, j) for j, c in enumerate(sc.get("characters") or [])]
         timeline.append((t, dur, sc, actors))
         t += dur
-    audio.soundtrack(timeline, t, str(wav_path), seed=len(board.get("title", "")))
+    audio.soundtrack(timeline, t, str(wav_path), seed=len(board.get("title", "")),
+                     music_file=music_file, music_volume=music_volume, music_start=music_start, root=HERE)
 
 
-def render(board, out_path, hd=False, fps=30, music=True, style=None):
+def render(board, out_path, hd=False, fps=30, music=True, style=None, music_file=None, music_volume=0.6, music_start=0.0):
     """style: "storybook" (default) or "pixel"; falls back to board["style"]."""
     _ensure_installed()
     board = enforce_max_duration(ensure_hook(json.loads(json.dumps(board))))
@@ -58,7 +59,7 @@ def render(board, out_path, hd=False, fps=30, music=True, style=None):
     audio_name = ""
     if music:
         audio_name = "_soundtrack.wav"
-        _soundtrack(board, fps, public / audio_name)
+        _soundtrack(board, fps, public / audio_name, music_file, music_volume, music_start)
     tmp = Path(tempfile.mkdtemp(prefix="animbot_"))
     props = tmp / "props.json"
     props.write_text(json.dumps({"board": board, "audio": audio_name, "hd": bool(hd)}))

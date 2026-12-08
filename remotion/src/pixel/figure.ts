@@ -64,6 +64,8 @@ export class PixelActor {
     const L = new Pix(LW, LH);
     const ox = Math.floor(LW / 2), oy = LH - 4;
     const hand = this.figure(L, ox, oy, pose, face, emo, t, kind);
+    const amb = this.sc.ambient;
+    if (amb) for (let i = 0; i < L.data.length; i++) if (L.data[i]) L.data[i] = mixc(L.data[i], amb[0], amb[1]);
     L.outline(pal.ink);
     const side = face >= 0 ? 1 : -1;
     const angle = pose.spin ? pose.spin * side : 0;

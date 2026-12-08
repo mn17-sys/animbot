@@ -1,7 +1,10 @@
 """Procedural soundtrack: soft pad + music-box melody + synced sound effects."""
 
 import random
+import shutil
+import subprocess
 import wave
+from pathlib import Path
 
 import numpy as np
 
@@ -62,17 +65,59 @@ CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]  # Am F C G
 SCALE = [69, 72, 74, 76, 79, 81, 84]                             # A minor pentatonic
 
 
-def soundtrack(timeline, total, path, seed=0):
+def load_audio(path, start=0.0, length=None, channels=1):
+    """Decode any audio file (mp3, m4a, wav...) to float32 at SR with ffmpeg. Shape (n,) or (n, 2)."""
+    ff = shutil.which("ffmpeg")
+    if not ff:
+        raise RuntimeError("ffmpeg is needed to read audio files")
+    cmd = [ff, "-v", "error", "-ss", str(max(0.0, start)), "-i", str(path)]
+    if length:
+        cmd += ["-t", str(length)]
+    cmd += ["-f", "f32le", "-ac", str(channels), "-ar", str(SR), "-"]
+    raw = subprocess.run(cmd, capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.float32).copy()
+    return x.reshape(-1, 2) if channels == 2 else x
+
+
+def _smooth_env(n, spans, low, ramp=0.15):
+    """1.0 everywhere except `low` during spans [(a, b)] (seconds), with short ramps."""
+    env = np.ones(n, np.float32)
+    r = int(ramp * SR)
+    for a, b in spans:
+        i, j = max(0, int(a * SR)), min(n, int(b * SR))
+        env[i:j] = np.minimum(env[i:j], low)
+        if r:
+            k0 = max(0, i - r)
+            env[k0:i] = np.minimum(env[k0:i], np.linspace(1, low, i - k0))
+            k1 = min(n, j + r)
+            env[j:k1] = np.minimum(env[j:k1], np.linspace(low, 1, k1 - j))
+    return env
+
+
+def soundtrack(timeline, total, path, seed=0, music_file=None, music_volume=0.6, music_start=0.0, root="."):
+    """music_file: None = built-in music, "none" = no music (SFX + voice only), else a path to any audio file
+    that replaces the built-in music (e.g. a sound you have the rights to). Voiceover WAVs come from each
+    scene's "voiceover_file"; music and effects duck under the voice."""
     rng = random.Random(seed)
     n = int((total + 1.5) * SR)
     music = np.zeros(n, np.float32)
     sfx = np.zeros(n, np.float32)
+    voice = np.zeros(n, np.float32)
+    spans = []
+    for start, dur, sc, _ in timeline:
+        vf = sc.get("voiceover_file")
+        if vf and (Path(root) / vf).exists():
+            v = load_audio(Path(root) / vf)
+            at = start + float(sc.get("voiceover_at", 0.12))
+            v = v[: max(0, int((start + dur - at) * SR))]  # never spill into the next scene
+            _add(voice, v, at, 1.0)
+            spans.append((at, at + len(v) / SR))
 
     # music: 4-chord progression, 2 bars each at ~66 bpm
     beat = 60 / 66
     bar = beat * 4
     t, ci = 0.0, 0
-    while t < total + 1:
+    while music_file is None and t < total + 1:
         chord = CHORDS[ci % 4]
         for m in chord:
             _add(music, _note(midi(m - 12), bar * 2 + 1.0, "pad"), t, 0.10)
@@ -149,7 +194,7 @@ def soundtrack(timeline, total, path, seed=0):
         rl = min(0.9, hd * 0.6)
         rn = int(rl * SR)
         riser = _noise_burst(rl, lp=0.15, decay=0, seed=5) * np.linspace(0, 1, rn) ** 2
-        _add(sfx, riser, hs + hd - rl, 0.25)
+        _add(sfx, riser, hs + hd - rl, 0.12 if spans else 0.25)
         _add(sfx, boom[: int(0.8 * SR)], hs + hd, 0.5)
         env = np.ones(n, np.float32)
         a, b = int(hs * SR), int((hs + hd) * SR)
@@ -160,15 +205,27 @@ def soundtrack(timeline, total, path, seed=0):
     # gentle low-pass on the music for warmth
     music = np.convolve(music, np.ones(6) / 6, mode="same")
     mix = music + sfx
-    fade = int(1.5 * SR)
-    mix[-fade:] *= np.linspace(1, 0, fade)
-    mix = mix[: int(total * SR)]
-    mix /= max(1e-6, np.abs(mix).max()) / 0.8
+    if np.abs(mix).max() > 1e-6:
+        mix /= np.abs(mix).max() / 0.8
     # slight stereo width: delay one channel a few ms
     d = int(0.012 * SR)
-    left = mix
     right = np.concatenate([np.zeros(d, np.float32), mix[:-d]]) * 0.9 + mix * 0.1
-    stereo = (np.stack([left, right], axis=1) * 32767).astype(np.int16)
+    st = np.stack([mix, right], axis=1)
+    if music_file and music_file != "none":
+        ext = load_audio(music_file, music_start, total + 1.5, channels=2)
+        ext /= max(1e-6, np.abs(ext).max())
+        buf = np.zeros_like(st)
+        buf[: min(n, len(ext))] = ext[:n]
+        st = st * 0.85 + buf * music_volume
+    duck = _smooth_env(n, spans, 0.4)
+    st = st * duck[:, None] + voice[:, None] * 0.9
+    fade = int(1.5 * SR)
+    st[n - fade:] *= np.linspace(1, 0, fade)[:, None]
+    st = st[: int(total * SR)]
+    peak = np.abs(st).max()
+    if peak > 0.97:
+        st *= 0.97 / peak
+    stereo = (st * 32767).astype(np.int16)
     with wave.open(path, "wb") as w:
         w.setnchannels(2)
         w.setsampwidth(2)

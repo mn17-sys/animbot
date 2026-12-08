@@ -40,10 +40,35 @@ Add `--style pixel` (or `"style": "pixel"` in the storyboard) for a 2D pixel-art
 - Explosions are stepped frames (impact flash, fireball, smoke, debris), with smear frames on fast throws.
 - Text uses the Pixelify Sans font (SIL Open Font License) with typewriter captions.
 - Same storyboard format and soundtrack as the storybook style. The camera pans but does not zoom.
+- Night-city sets (use with `"palette": "apple"`): `apple_street` (brick walk-ups, neon signs, wet road),
+  `apple_park` (gothic spires, dead trees, stone bridge, green lamps), `apple_garden` (emerald trees, pillars, beams).
 
 ```
 python animbot.py --storyboard stories/ziggs_deadlock_pixel.json --hd
 ```
+
+## Voiceover
+
+Give a scene a `"voiceover"` line, then make the WAV once with Kokoro (open-source, Apache 2.0):
+
+```
+pip install kokoro-onnx soundfile
+python voice.py stories/x.json --models FOLDER --voice am_michael
+```
+
+`FOLDER` holds `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the kokoro-onnx GitHub releases (model-files-v1.0).
+The WAV goes in `voice/` and its path is saved in the scene as `"voiceover_file"`, so rendering never needs Kokoro.
+The music and effects duck under the voice.
+
+## Your own music (e.g. a TikTok sound)
+
+```
+python animbot.py --storyboard stories/x.json --hd --music sound.mp3 --music-start 12 --music-volume 0.6
+```
+
+`--music` replaces the built-in score with any audio file (sound effects and voice stay on top);
+`--music-start` skips into the track, e.g. to the drop. `--music none` keeps only effects + voice,
+which is what you want if you will add a trending sound inside the TikTok app instead.
 
 ## Setup
 ```bash
