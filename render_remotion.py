@@ -45,12 +45,15 @@ def _soundtrack(board, fps, wav_path):
     audio.soundtrack(timeline, t, str(wav_path), seed=len(board.get("title", "")))
 
 
-def render(board, out_path, hd=False, fps=30, music=True):
+def render(board, out_path, hd=False, fps=30, music=True, style=None):
+    """style: "storybook" (default) or "pixel"; falls back to board["style"]."""
     _ensure_installed()
     board = enforce_max_duration(ensure_hook(json.loads(json.dumps(board))))
     if not board.get("scenes"):
         raise ValueError("Storyboard has no scenes")
     board["fps"] = fps
+    style = style or board.get("style") or "storybook"
+    comp = "PixelStory" if style == "pixel" else "Story"
     public = PROJECT / "public"
     audio_name = ""
     if music:
@@ -60,7 +63,7 @@ def render(board, out_path, hd=False, fps=30, music=True):
     props = tmp / "props.json"
     props.write_text(json.dumps({"board": board, "audio": audio_name, "hd": bool(hd)}))
     out = Path(out_path).resolve()
-    cmd = [_npx(), "remotion", "render", "src/index.ts", "Story", str(out), f"--props={props}",
+    cmd = [_npx(), "remotion", "render", "src/index.ts", comp, str(out), f"--props={props}",
            "--codec=h264", "--crf=18", "--pixel-format=yuv420p"]
     r = subprocess.run(cmd, cwd=PROJECT, env=dict(os.environ))
     if music:

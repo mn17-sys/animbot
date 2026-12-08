@@ -30,6 +30,21 @@ Every video opens with a hook of 2.5 seconds or less, built to stop people scrol
 - If a storyboard has no hook (for example, one you wrote by hand), one is built from its first
   headline. To change the hook, edit `hook_text` / `hook_emphasis` in the storyboard JSON.
 
+## Pixel-art style
+
+Add `--style pixel` (or `"style": "pixel"` in the storyboard) for a 2D pixel-art look:
+
+- Every frame is drawn on a 135x240 canvas and scaled up 8x with square pixels (no smoothing).
+- Limited palettes, picked with `"palette"`: `moss` (plum, olive, mustard; default), `ember` (rust night), `pocket` (4 greens).
+- Characters are chibi sprites with a 1px outline and two-tone shading. Poses step at 12 fps; positions snap to the pixel grid.
+- Explosions are stepped frames (impact flash, fireball, smoke, debris), with smear frames on fast throws.
+- Text uses the Pixelify Sans font (SIL Open Font License) with typewriter captions.
+- Same storyboard format and soundtrack as the storybook style. The camera pans but does not zoom.
+
+```
+python animbot.py --storyboard stories/ziggs_deadlock_pixel.json --hd
+```
+
 ## Setup
 ```bash
 pip install -r requirements.txt     # also needs ffmpeg

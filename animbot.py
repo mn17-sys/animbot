@@ -6,6 +6,7 @@
   python animbot.py --storyboard out/cat.json        # re-render an edited storyboard
   python animbot.py --demo                           # offline sample, no API key needed
   python animbot.py --storyboard stories/x.json --hd   # renders with Remotion (default)
+  python animbot.py --storyboard stories/x.json --hd --style pixel   # 2D pixel-art look
 """
 
 import argparse
@@ -44,6 +45,8 @@ def main():
     ap.add_argument("--preview", action="store_true", help="Only save a contact sheet of stills (fast)")
     ap.add_argument("--hd", action="store_true", help="Full HD: 1080x1920 (or 1920x1080 with --landscape)")
     ap.add_argument("--no-audio", action="store_true", help="Skip the soundtrack")
+    ap.add_argument("--style", choices=["storybook", "pixel"],
+                    help="Look: storybook (default) or pixel (2D pixel art). Defaults to the storyboard's \"style\"")
     ap.add_argument("--engine", choices=["remotion", "pillow"], default="remotion",
                     help="Renderer: remotion (default, needs Node.js) or the older pure-Python pillow renderer")
     args = ap.parse_args()
@@ -77,7 +80,7 @@ def main():
     print(f"Rendering with {args.engine}...")
     if args.engine == "remotion":
         from render_remotion import render as render_remotion
-        render_remotion(board, str(out), hd=args.hd, fps=args.fps, music=not args.no_audio)
+        render_remotion(board, str(out), hd=args.hd, fps=args.fps, music=not args.no_audio, style=args.style)
     else:
         from render import render
         if vertical_of(board, args):
