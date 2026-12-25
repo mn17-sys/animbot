@@ -426,11 +426,14 @@ class Actor:
         lights = draw_figure(ImageDraw.Draw(tile), ox, oy, S, pose, face, emo,
                              self.color, self.outline, held, t,
                              boil=(frame_idx // 3) + self.idx * 97, look=self.look)
-        # grainy, hand-made fill
-        a = np.asarray(tile, np.float32)
+        # grainy, hand-made fill (only where the figure was drawn; the rest of the tile is empty)
+        x0, y0, x1, y1 = tile.getbbox()
+        a = np.array(tile.crop((x0, y0, x1, y1)))
         n = (max(tile_w, tile_h) // 64 + 1) * 64
-        a[..., :3] *= speckle_tile(n, 5 + self.idx)[:tile_h, :tile_w]
-        tile = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+        speckle = speckle_tile(n, 5 + self.idx)[y0:y1, x0:x1, 0]
+        for c in range(3):
+            a[..., c] = np.minimum(a[..., c] * speckle, 255)
+        tile.paste(Image.fromarray(a), (x0, y0))
         if pose.get("spin"):  # flips: rotate around the body's middle
             cx_, cy_ = ox, oy - S * 0.5
             tile = tile.rotate(math.degrees(pose["spin"]) * (1 if face >= 0 else -1), resample=Image.BICUBIC,
