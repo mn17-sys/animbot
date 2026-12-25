@@ -107,29 +107,27 @@ def speckle_tile(size, seed=5):
 
 # ------------------------------------------------------------------ glows
 
-@lru_cache(maxsize=64)
-def glow_sprite(radius, color, intensity=1.0):
-    """RGB sprite of a soft radial light (black = no light), for additive blending."""
-    r = max(4, int(radius))
-    y, x = np.mgrid[-r:r, -r:r].astype(np.float32)
-    d = np.sqrt(x ** 2 + y ** 2) / r
-    a = np.clip(1 - d, 0, 1) ** 2.2 * intensity
-    rgb = (np.array(color, np.float32)[None, None, :] * a[..., None])
-    return np.clip(rgb, 0, 255)
+@lru_cache(maxsize=32)
+def _glow_falloff(r):
+    """Brightness (0..1) of a soft radial light, shape (2r, 2r). One quarter is computed, then mirrored."""
+    sq = np.arange(r + 1, dtype=np.float32) ** 2
+    quarter = np.clip(1 - np.sqrt(sq + sq[:, None]) / r, 0, 1) ** 2.2
+    i = np.abs(np.arange(-r, r))
+    return quarter[i[:, None], i]
 
 
 def add_glow(arr, cx, cy, radius, color, intensity=1.0):
     """Additively blend a glow into float array arr (H,W,3) in place."""
-    spr = glow_sprite(int(radius), tuple(color), round(float(intensity), 2))
-    r = spr.shape[0] // 2
+    r = max(4, int(radius))
     H, W = arr.shape[:2]
     x0, y0 = int(cx) - r, int(cy) - r
-    sx0, sy0 = max(0, -x0), max(0, -y0)
     x0c, y0c = max(0, x0), max(0, y0)
     x1c, y1c = min(W, x0 + 2 * r), min(H, y0 + 2 * r)
     if x1c <= x0c or y1c <= y0c:
         return
-    arr[y0c:y1c, x0c:x1c] += spr[sy0:sy0 + (y1c - y0c), sx0:sx0 + (x1c - x0c)]
+    a = _glow_falloff(r)[y0c - y0:y1c - y0, x0c - x0:x1c - x0] * round(float(intensity), 2)
+    for c in range(3):
+        arr[y0c:y1c, x0c:x1c, c] += np.clip(a * color[c], 0, 255)
 
 
 def soft_shadow(w, h):
