@@ -349,6 +349,25 @@ def dust(arr, t, OW, OH, seed):
 
 # ------------------------------------------------------------------ frame
 
+ROWS = 32  # full-frame maths runs in strips this tall so the working data stays in the CPU cache
+
+
+def film_look(arr, paper, vig, grain, flash):
+    """Paper, vignette, grain and white flash on a float (H,W,3) frame -> uint8 (H,W,3)."""
+    out = np.empty(arr.shape, np.uint8)
+    for y in range(0, arr.shape[0], ROWS):
+        rows = slice(y, y + ROWS)
+        a = arr[rows].transpose(2, 0, 1).copy()  # one colour at a time is far faster for numpy
+        a *= paper[rows, :, 0]
+        a *= vig[rows, :, 0]
+        a += grain[rows, :, 0]
+        if flash > 0:
+            a *= 1 - flash * 0.85
+            a += np.array([255, 244, 220], np.float32)[:, None, None] * flash * 0.85
+        out[rows] = np.clip(a, 0, 255, out=a).transpose(1, 2, 0)
+    return out
+
+
 def compose(scene, actors, sc, si, t, dur, fi_global, char_color, W, H, OW, OH, tex):
     paper, vig, grains, fogtex = tex
     world = scene.bg.copy()
@@ -376,20 +395,23 @@ def compose(scene, actors, sc, si, t, dur, fi_global, char_color, W, H, OW, OH, 
         add_glow(arr, (lx - box[0]) * sx, (ly - box[1]) * sx, r * sx, col, inten)
     if scene.fog > 0:
         off = int((t * OW * 0.012 + si * 200) % OW)
-        fo = fogtex[:, off:off + OW][..., None] * scene.fog
-        arr = arr * (1 - fo * 0.5) + np.array([150, 140, 175], np.float32) * fo * 0.5
+        for y in range(0, OH, ROWS):
+            rows = arr[y:y + ROWS]
+            half = fogtex[y:y + ROWS, off:off + OW] * scene.fog * 0.5
+            keep = 1 - half
+            for c, col in enumerate((150, 140, 175)):
+                rows[..., c] = rows[..., c] * keep + col * half
     if scene.dust:
         dust(arr, t, OW, OH, si)
-    arr *= paper
-    arr *= vig
-    arr += grains[(fi_global // 2) % len(grains)]
-    if flash > 0:
-        arr = arr * (1 - flash * 0.85) + np.array([255, 244, 220], np.float32) * flash * 0.85
+    img = Image.fromarray(film_look(arr, paper, vig, grains[(fi_global // 2) % len(grains)], flash))
 
     layer = Image.new("RGBA", (OW, OH), (0, 0, 0, 0))
     draw_overlays(layer, sc, t, dur, OW, OH)
-    img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).convert("RGBA")
-    return Image.alpha_composite(img, layer).convert("RGB")
+    box = layer.getbbox()
+    if box:  # blend only the part that has text on it
+        text = Image.alpha_composite(img.crop(box).convert("RGBA"), layer.crop(box))
+        img.paste(text.convert("RGB"), box[:2])
+    return img
 
 
 def preview(board, out_path, width=360, height=640, at=0.6):
@@ -473,6 +495,7 @@ def render(board, out_path, width=720, height=1280, fps=30, supersample=1.5, pro
             if progress and fi_global % fps == 0:
                 print(f"\r  rendering {fi_global}/{total_frames} frames", end="", flush=True)
         prev_last = last
+        scene.bg = None  # the soundtrack still needs the actors (and their scene), but not the painting
     ff.stdin.close()
     if ff.wait() != 0:
         raise RuntimeError("ffmpeg failed")

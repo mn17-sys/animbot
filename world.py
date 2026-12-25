@@ -432,11 +432,12 @@ def p_zipline(d, x, y, s, t, c, spec, part):
     if part != "static":
         return []
     sc = spec["_scene"]
-    pts = [(u * sc.W, sc.cable_y(u) * sc.H) for u in np.linspace(min(spec["x"], spec["to_x"]), max(spec["x"], spec["to_x"]), 40)]
+    x0, x1 = sc.cable_ends(spec)
+    pts = [(u * sc.W, sc.cable_y(u) * sc.H) for u in np.linspace(min(x0, x1), max(x0, x1), 40)]
     w = max(2, int(sc.U * 0.007))
     d.line(pts, fill=(30, 26, 40), width=w + 2)
     d.line(pts, fill=(150, 160, 190), width=max(1, w // 2))
-    for ex in (spec["x"], spec["to_x"]):
+    for ex in (x0, x1):
         if 0.03 < ex < 0.97:
             px, py = ex * sc.W, sc.cable_y(ex) * sc.H
             fy = sc.floor_y(ex) * sc.H
@@ -628,12 +629,16 @@ class Scene:
     def has_cable(self):
         return any(p.get("kind") == "zipline" for p in self.spec.get("props", []))
 
+    @staticmethod
+    def cable_ends(z):
+        return float(z.get("x", 0)), float(z["to_x"] if z.get("to_x") is not None else 1.0)
+
     def cable_y(self, x):
         z = next((p for p in self.spec.get("props", []) if p.get("kind") == "zipline"), None)
         if not z:
             return self.floor_y(x) - 0.3
-        x0, y0 = float(z.get("x", 0)), float(z.get("y", 0.35))
-        x1 = float(z.get("to_x") if z.get("to_x") is not None else 1.0)
+        x0, x1 = self.cable_ends(z)
+        y0 = float(z["y"] if z.get("y") is not None else 0.35)
         y1 = float(z.get("to_y") if z.get("to_y") is not None and z.get("to_y") >= 0 else y0)
         u = min(1, max(0, (x - x0) / (x1 - x0))) if x1 != x0 else 0
         return y0 + (y1 - y0) * u + 0.025 * 4 * u * (1 - u)
@@ -794,7 +799,7 @@ class Scene:
         if anchor == "floor" and p.get("y") is None:
             y = self.floor_y(xn) * self.H
         else:
-            y = float(p.get("y", 0.4)) * self.H
+            y = float(p["y"] if p.get("y") is not None else 0.4) * self.H
         if p.get("on_table"):
             tables = [q for q in self.spec.get("props", []) if q.get("kind") == "table"]
             if tables:  # sit on the nearest table's actual top
