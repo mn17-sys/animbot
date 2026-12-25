@@ -495,6 +495,7 @@ def render(board, out_path, width=720, height=1280, fps=30, supersample=1.5, pro
             if progress and fi_global % fps == 0:
                 print(f"\r  rendering {fi_global}/{total_frames} frames", end="", flush=True)
         prev_last = last
+        scene.bg = None  # the soundtrack still needs the actors (and their scene), but not the painting
     ff.stdin.close()
     if ff.wait() != 0:
         raise RuntimeError("ffmpeg failed")
